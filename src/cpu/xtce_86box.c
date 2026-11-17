@@ -236,6 +236,11 @@ dev_read_byte(uint32_t addr, int status)
 {
     uint8_t ret;
 
+    if (is_io(status)) {
+        while (!cpu_io_is_ready((uint16_t) addr, 0))
+            host_cycle();
+    }
+
     CAPTURE_BEGIN;
     if (is_io(status))
         ret = inb((uint16_t) addr);
@@ -263,6 +268,11 @@ dev_read_word(uint32_t addr)
 static void
 dev_write_byte(uint32_t addr, int status, uint8_t val)
 {
+    if (is_io(status)) {
+        while (!cpu_io_is_ready((uint16_t) addr, 1))
+            host_cycle();
+    }
+
     CAPTURE_BEGIN;
     if (is_io(status))
         outb((uint16_t) addr, val);

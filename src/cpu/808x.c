@@ -297,6 +297,16 @@ resub_cycles(int old_cycles)
     }
 }
 
+/* READY is sampled at the end of T3; while it is low the bus unit stays in
+   one-clock wait states, with the bus held, and emulated time keeps running
+   so the device can become ready. */
+static void
+cpu_io_wait_ready(uint16_t port, int out)
+{
+    while (!cpu_io_is_ready(port, out))
+        wait_cycs(1, 1);
+}
+
 #undef readmemb
 #undef readmemw
 #undef readmeml
@@ -322,12 +332,14 @@ cpu_io(int bits, int out, uint16_t port)
 
         if (out) {
             wait_cycs(cycs, 1);
+            cpu_io_wait_ready(port, 1);
             if (bits == 16) {
                 if (is8086 && !(port & 1)) {
                     old_cycles = cycles;
                     outw(port, AX);
                 } else {
                     wait_cycs(cycs, 1);
+                    cpu_io_wait_ready(port + 1, 1);
                     old_cycles = cycles;
                     outb(port++, AL);
                     outb(port, AH);
@@ -338,12 +350,14 @@ cpu_io(int bits, int out, uint16_t port)
             }
         } else {
             wait_cycs(cycs, 1);
+            cpu_io_wait_ready(port, 0);
             if (bits == 16) {
                 if (is8086 && !(port & 1)) {
                     old_cycles = cycles;
                     AX         = inw(port);
                 } else {
                     wait_cycs(cycs, 1);
+                    cpu_io_wait_ready(port + 1, 0);
                     old_cycles = cycles;
                     AL         = inb(port++);
                     AH         = inb(port);

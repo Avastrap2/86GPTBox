@@ -369,6 +369,13 @@ extern void      i8251_set_status_callbacks(void *priv, void *opaque, i8251_line
                                             i8251_line_cb txrdy_cb, i8251_line_cb txempty_cb);
 extern void      i8251_set_irq(void *priv, int irq_mask);
 extern void      i8251_set_clock(void *priv, double hz);
+#ifdef EMU_SERIAL_LINE_H
+extern void      i8251_attach_line(void *priv, serial_line_t *tx, serial_line_t *rx);
+#endif
+extern void      i8251_set_ready_callbacks(void *priv, void (*rxrdy)(void *priv, int level),
+                                           void (*txrdy)(void *priv, int level), void *cb_priv);
+extern void      i8251_set_clock_edges(void *priv, double period, double rise);
+extern void      i8251_set_modem_inputs(void *priv, int cts, int dsr);
 
 /* ------------------------------------------------------------------------ */
 /* Signetics SCN2661                                                        */

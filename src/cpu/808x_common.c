@@ -15,6 +15,7 @@
  *          Copyright 2015-2020 Andrew Jenner.
  *          Copyright 2016-2020 Miran Grca.
  */
+#include <stddef.h>
 #include <stdint.h>
 #include "cpu.h"
 
@@ -27,6 +28,10 @@ int         (*prefetch_queue_get_prefetching)(void);
 int         (*prefetch_queue_get_size)(void);
 
 static void (*cpu_wait)(int c, int bus);
+
+/* A device holding the bus READY line low until it can finish an I/O cycle. */
+static int  (*io_ready)(uint16_t port, int out, void *priv);
+static void  *io_ready_priv;
 
 void
 i808x_hook_prefetch_queue(void     (*pf_set_pos)(int pos),
@@ -52,5 +57,21 @@ void
 wait_cycs(int c, int bus)
 {
     cpu_wait(c, bus);
+}
+
+void
+cpu_set_io_ready(int (*ready)(uint16_t port, int out, void *priv), void *priv)
+{
+    io_ready      = ready;
+    io_ready_priv = priv;
+}
+
+int
+cpu_io_is_ready(uint16_t port, int out)
+{
+    if (io_ready == NULL)
+        return 1;
+
+    return io_ready(port, out, io_ready_priv);
 }
 
